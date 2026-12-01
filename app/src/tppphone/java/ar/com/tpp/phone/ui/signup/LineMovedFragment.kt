@@ -19,7 +19,8 @@ class LineMovedFragment : Fragment() {
         binding.header.back.setOnClickListener { findNavController().popBackStack() }
         val e164 = arguments?.getString(ARG_PREFILL_E164)
         binding.activate.setOnClickListener {
-            findNavController().navigate(R.id.action_lineMoved_to_number, bundleOf(ARG_PREFILL_E164 to e164))
+            // Only while still on this screen: a double tap must not navigate twice.
+            navigateFrom(R.id.lineMovedFragment, R.id.action_lineMoved_to_holder, bundleOf(ARG_PREFILL_E164 to e164))
         }
         return binding.root
     }

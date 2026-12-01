@@ -1,0 +1,524 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signup step 0: the holder's data for the service contract. Same look as the
+     number screen. Fields don't save their own state: the shared SignupViewModel holds them. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/tpp_bg"
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/tpp_back_header" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="24dp">
+
+                <TextView
+                    style="@style/TppText.Headline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/tpp_holder_title" />
+
+                <TextView
+                    style="@style/TppText.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingMultiplier="1.3"
+                    android:text="@string/tpp_holder_body" />
+
+                <TextView
+                    android:id="@+id/updateNote"
+                    style="@style/TppText.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingMultiplier="1.3"
+                    android:text="@string/tpp_holder_update_note"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_nombre"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/nombre"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:autofillHints="personGivenName"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_nombre"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPersonName|textCapWords"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/nombreError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_apellido"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/apellido"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:autofillHints="personFamilyName"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_apellido"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPersonName|textCapWords"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/apellidoError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_doc"
+                    android:textSize="13sp" />
+
+                <RadioGroup
+                    android:id="@+id/docTipo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/docDni"
+                        style="@style/TppText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:buttonTint="@color/tpp_brand"
+                        android:saveEnabled="false"
+                        android:text="@string/tpp_holder_doc_dni" />
+
+                    <RadioButton
+                        android:id="@+id/docOther"
+                        style="@style/TppText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="24dp"
+                        android:buttonTint="@color/tpp_brand"
+                        android:saveEnabled="false"
+                        android:text="@string/tpp_holder_doc_other" />
+                </RadioGroup>
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/tpp_holder_doc_numero"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/docNumero"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:importantForAutofill="no"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_doc_numero"
+                    android:imeOptions="actionNext"
+                    android:inputType="number"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/docNumeroError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/docPaisGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_doc_pais"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/docPais"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/tpp_bg_card"
+                    android:clickable="true"
+                    android:contentDescription="@string/tpp_holder_doc_pais"
+                    android:drawableEnd="@drawable/tpp_ic_chevron"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/docPaisError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                </LinearLayout>
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_calle"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/calle"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:autofillHints="postalAddress"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_calle"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPostalAddress|textCapWords"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/calleError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_piso"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/piso"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:importantForAutofill="no"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_piso"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPostalAddress"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/pisoError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_localidad"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/localidad"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:autofillHints="addressLocality"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_localidad"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPostalAddress|textCapWords"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/localidadError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_provincia"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/provinciaPick"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/tpp_bg_card"
+                    android:clickable="true"
+                    android:contentDescription="@string/tpp_holder_provincia"
+                    android:drawableEnd="@drawable/tpp_ic_chevron"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textSize="16sp" />
+
+                <EditText
+                    android:id="@+id/provinciaText"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:autofillHints="addressRegion"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_provincia"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPostalAddress|textCapWords"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/provinciaError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_pais"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/pais"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/tpp_bg_card"
+                    android:clickable="true"
+                    android:contentDescription="@string/tpp_holder_pais"
+                    android:drawableEnd="@drawable/tpp_ic_chevron"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/paisError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/TppText.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tpp_holder_cp"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/cp"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:autofillHints="postalCode"
+                    android:background="@drawable/tpp_bg_card"
+                    android:hint="@string/tpp_holder_cp"
+                    android:imeOptions="actionDone"
+                    android:inputType="text|textCapCharacters"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:saveEnabled="false"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/cpError"
+                    style="@style/TppText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/tpp_holder_field_error"
+                    android:textColor="@color/tpp_problem_title"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <!-- Update mode only: the terms box at the end. -->
+                <include
+                    android:id="@+id/termsBox"
+                    layout="@layout/tpp_terms_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/next"
+                    style="@style/TppText.Bold"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="24dp"
+                    android:background="@drawable/tpp_bg_button_brand"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="@string/tpp_holder_continue"
+                    android:textColor="@android:color/white"
+                    android:textSize="15sp" />
+
+                <ProgressBar
+                    android:id="@+id/progress"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="16dp"
+                    android:indeterminateTint="@color/tpp_brand"
+                    android:visibility="gone" />
+
+                <!-- Update mode only: "Más tarde" goes back home without sending anything. -->
+                <TextView
+                    android:id="@+id/later"
+                    style="@style/TppText.Bold"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/tpp_bg_button_outline"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="@string/tpp_update_later"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</layout>

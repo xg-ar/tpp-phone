@@ -31,10 +31,10 @@ class ProvClient(private val baseUrl: String) {
     }
 
     @WorkerThread
-    fun confirm(verificationId: String, code: String, installId: String): ActivationResult {
+    fun confirm(verificationId: String, code: String, installId: String, consent: Consent? = null): ActivationResult {
         val (http, body) = post(
             "/v1/verificaciones/$verificationId/confirmar",
-            JSONObject().put("codigo", code).put("id_instalacion", installId)
+            JSONObject().put("codigo", code).put("id_instalacion", installId).withConsent(consent)
         )
         Log.i("$TAG Code confirmation: HTTP $http")
         return parseActivation(http, body)
@@ -48,18 +48,48 @@ class ProvClient(private val baseUrl: String) {
     }
 
     @WorkerThread
-    fun claimHelpKey(key: String, installId: String): ActivationResult {
-        val (http, body) = post("/v1/ayuda/activar", JSONObject().put("clave", key).put("id_instalacion", installId))
+    fun claimHelpKey(key: String, installId: String, consent: Consent? = null): ActivationResult {
+        val (http, body) = post(
+            "/v1/ayuda/activar",
+            JSONObject().put("clave", key).put("id_instalacion", installId).withConsent(consent)
+        )
         if (http != 202) Log.i("$TAG Help key claim: HTTP $http")
         return parseClaim(http, body)
     }
 
     @WorkerThread
-    fun lineStatus(sipUser: String, password: String): LineStatus {
-        val auth = Base64.encodeToString("$sipUser:$password".toByteArray(), Base64.NO_WRAP)
-        val (http, body) = request("GET", "/v1/linea/estado", null, "Basic $auth")
+    fun lineStatus(sipUser: String, password: String): LineStatus = lineState(sipUser, password).status
+
+    /** One request for the line status and the holder/terms flags. */
+    @WorkerThread
+    fun lineState(sipUser: String, password: String): LineState {
+        val (http, body) = request("GET", "/v1/linea/estado", null, basic(sipUser, password))
         Log.i("$TAG Line status for [${mask(sipUser)}]: HTTP $http")
-        return parseLineStatus(http, body)
+        return parseLineState(http, body)
+    }
+
+    @WorkerThread
+    fun putHolder(sipUser: String, password: String, consent: Consent): HolderSaveResult {
+        val json = JSONObject().put("titular", consent.titularJson()).put("aceptacion", consent.aceptacionJson())
+        val (http, body) = request("POST", "/v1/linea/titular", json.toString(), basic(sipUser, password))
+        Log.i("$TAG Holder data for [${mask(sipUser)}]: HTTP $http")
+        return parseHolderSave(http, body)
+    }
+
+    @WorkerThread
+    fun acceptTerms(sipUser: String, password: String, termsVersion: String, appVersion: String): HolderSaveResult {
+        val json = JSONObject().put("aceptacion", acceptanceJson(termsVersion, appVersion))
+        val (http, body) = request("POST", "/v1/linea/aceptacion", json.toString(), basic(sipUser, password))
+        Log.i("$TAG Terms acceptance for [${mask(sipUser)}]: HTTP $http")
+        return parseHolderSave(http, body)
+    }
+
+    /** True only on 200: a failure or a replaced line must not empty the local list. */
+    @WorkerThread
+    fun deleteAllMessages(sipUser: String, password: String): Boolean {
+        val (http, _) = request("DELETE", "/v1/mensajes", null, basic(sipUser, password))
+        Log.i("$TAG Delete all messages for [${mask(sipUser)}]: HTTP $http")
+        return parseDeleteAll(http)
     }
 
     @WorkerThread
@@ -162,6 +192,34 @@ class ProvClient(private val baseUrl: String) {
         } finally {
             conn?.disconnect()
         }
+    }
+
+    /** Current version of the legal texts, or null when prov does not answer. */
+    @WorkerThread
+    fun legalVersion(): String? {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = URL(baseUrl.trimEnd('/') + "/tpp-phone/legal/version.json").openConnection() as HttpURLConnection
+            conn.connectTimeout = LEGAL_TIMEOUT_MS
+            conn.readTimeout = LEGAL_TIMEOUT_MS
+            conn.instanceFollowRedirects = false
+            conn.setRequestProperty("Accept", "application/json")
+            if (conn.responseCode != 200) return null
+            parseLegalVersion(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        } catch (e: IOException) {
+            Log.w("$TAG Legal version not loaded: ${e.javaClass.simpleName}")
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun JSONObject.withConsent(consent: Consent?): JSONObject {
+        if (consent != null) {
+            put("titular", consent.titularJson())
+            put("aceptacion", consent.aceptacionJson())
+        }
+        return this
     }
 
     private fun post(path: String, json: JSONObject) = request("POST", path, json.toString(), null)

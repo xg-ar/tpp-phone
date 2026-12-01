@@ -3,8 +3,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- XG: permissions TPP Phone (receive-only) does not use; the main manifest keeps them for other builds.
-         CAMERA and FOREGROUND_SERVICE_CAMERA stay on purpose (video calls, in development).
-         READ_CONTACTS stays too: optional, asked from a discreet link on the home screen (contact names), never a requirement. -->
+         No camera: TPP Phone has no video and Google Play asks to justify every
+         foreground service type, so CAMERA, FOREGROUND_SERVICE_CAMERA and the in-call "camera" type go.
+         Add them back together with video calls.
+         READ_CONTACTS stays: optional, asked from a discreet link on the home screen (contact names), never a requirement. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" tools:node="remove" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
@@ -52,6 +56,11 @@
         <!-- XG: CorePushService (dataSync) stays: the Linphone SDK starts it itself when a push arrives.
              The file transfer service (chat) and the keep-alive service (never on) are unused. -->
         <service android:name="org.linphone.core.CoreFileTransferService" tools:node="remove" />
+        <!-- XG: voice only, so the in-call service never needs the camera type (see the permissions above). -->
+        <service
+            android:name="org.linphone.core.CoreInCallService"
+            android:foregroundServiceType="phoneCall|microphone"
+            tools:replace="android:foregroundServiceType" />
         <service android:name="org.linphone.core.CoreKeepAliveThirdPartyAccountsService" tools:node="remove" />
 
         <!-- Receive-only app: Linphone's main activity is not a launcher, dialer or share target.

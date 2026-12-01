@@ -10,9 +10,10 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import ar.com.tpp.phone.account.TppAccount
 import ar.com.tpp.phone.logic.Country
+import ar.com.tpp.phone.logic.canSendCode
 import ar.com.tpp.phone.logic.defaultRegion
 import ar.com.tpp.phone.logic.displayNumber
 import ar.com.tpp.phone.logic.offersHelp
@@ -33,7 +34,7 @@ class NumberFragment : Fragment() {
     private lateinit var binding: TppNumberFragmentBinding
     private lateinit var countries: List<Country>
     private lateinit var country: Country
-    private val vm: SignupViewModel by viewModels()
+    private val vm: SignupViewModel by activityViewModels()
     private var dialog: AlertDialog? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -44,7 +45,10 @@ class NumberFragment : Fragment() {
         val spanish = Locale.forLanguageTag("es-AR")
         countries = orderedCountries { Locale("", it).getDisplayCountry(spanish) }
         val prefill = arguments?.getString(ARG_PREFILL_E164)
-        val region = savedInstanceState?.getString(STATE_REGION) ?: initialRegion(prefill)
+        // Back from the terms or the code screen the fragment is the same: keep the picked country.
+        val region = savedInstanceState?.getString(STATE_REGION)
+            ?: (if (::country.isInitialized) country.region else null)
+            ?: initialRegion(prefill)
         select(countries.firstOrNull { it.region == region } ?: countries.first())
         if (savedInstanceState == null && prefill != null) binding.number.setText(nationalPart(prefill))
 
@@ -56,11 +60,17 @@ class NumberFragment : Fragment() {
         }
         binding.number.doAfterTextChanged { refresh() }
         binding.send.setOnClickListener {
+            if (!canContinue()) return@setOnClickListener
             val e164 = currentE164() ?: return@setOnClickListener
             // Taken at the first tap: a double tap must not open two dialogs or send two codes.
             if (vm.begin()) checkOtherLine(e164)
         }
-        binding.help.setOnClickListener { askForHelp(binding.help, R.id.numberFragment, R.id.action_number_to_helpWait) }
+        binding.help.setOnClickListener {
+            if (canContinue()) askForHelp(binding.help, R.id.numberFragment, R.id.action_number_to_helpWait)
+        }
+        TermsBox(this, vm, binding.termsBox, R.id.numberFragment, R.id.action_number_to_terms, R.id.action_number_to_privacy) {
+            updateButtons()
+        }
         vm.busy.observe(viewLifecycleOwner) { busy ->
             binding.progress.visibility = if (busy) View.VISIBLE else View.GONE
             updateButtons()
@@ -111,6 +121,9 @@ class NumberFragment : Fragment() {
 
     private fun currentE164(): String? = toE164(country.region, binding.number.text.toString())
 
+    /** Valid number, box ticked and the terms version known. */
+    private fun canContinue() = canSendCode(currentE164() != null, vm.accepted, vm.termsVersion)
+
     private fun refresh() {
         updateButtons()
         binding.error.visibility = View.GONE
@@ -122,8 +135,9 @@ class NumberFragment : Fragment() {
     }
 
     private fun updateButtons() {
-        val usable = currentE164() != null && vm.busy.value != true
+        val usable = canContinue() && vm.busy.value != true
         binding.send.setUsable(usable)
+        binding.help.setUsable(usable)
     }
 
     private fun ask(message: String, yes: Int, no: Int, onYes: () -> Unit) {
@@ -144,7 +158,7 @@ class NumberFragment : Fragment() {
             .show()
     }
 
-    /** Spec §4.2 case 5: one line per app, so changing it needs a yes. */
+    /** One line per app, so changing it needs a yes. */
     private fun checkOtherLine(e164: String) {
         coreContext.postOnCoreThread { core ->
             val current = TppAccount.username(core)

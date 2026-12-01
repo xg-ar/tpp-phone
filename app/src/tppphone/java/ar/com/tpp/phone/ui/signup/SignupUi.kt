@@ -10,9 +10,15 @@ import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import androidx.fragment.app.Fragment
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.navigation.fragment.findNavController
 import ar.com.tpp.phone.logic.extractCode
+import ar.com.tpp.phone.logic.ConsentTarget
+import ar.com.tpp.phone.logic.consentProblemTarget
+import ar.com.tpp.phone.logic.errors
 import ar.com.tpp.phone.logic.helpUrl
+import ar.com.tpp.phone.logic.holderFieldsFromServer
+import ar.com.tpp.phone.prov.ActivationResult
 import ar.com.tpp.phone.prov.HelpKeyResult
 import ar.com.tpp.phone.prov.InstallId
 import ar.com.tpp.phone.prov.ProvClient
@@ -99,4 +105,71 @@ fun EditText.normalizeCode(length: Int): Boolean {
     setText(code)
     setSelection(code.length)
     return true
+}
+
+/** Back to "Tus datos", which keeps what was typed (it is always under the number in the stack). */
+fun Fragment.backToHolder() {
+    findNavController().popBackStack(R.id.holderFragment, false)
+}
+
+/** Back to the number screen, where the terms box is (it is always in the stack under the code screens). */
+fun Fragment.backToNumber() {
+    findNavController().popBackStack(R.id.numberFragment, false)
+}
+
+/** No consent to send: fix the form if it is wrong, else the terms box on the number screen. */
+fun Fragment.backToFixConsent(vm: SignupViewModel) {
+    if (vm.form?.errors()?.isEmpty() == true) backToNumber() else backToHolder()
+}
+
+/**
+ * Answers about the holder data or the terms: bad fields go back to "Tus datos"
+ * with them marked, a new terms version back to the number with the box unticked, and an app too old
+ * for prov asks for the update. Returns false for any other result.
+ */
+fun Fragment.handleConsentProblem(vm: SignupViewModel, result: ActivationResult): Boolean {
+    when (result) {
+        is ActivationResult.InvalidData -> when (consentProblemTarget(result.fields)) {
+            ConsentTarget.HOLDER -> {
+                vm.invalidFields = holderFieldsFromServer(result.fields)
+                backToHolder()
+            }
+            ConsentTarget.NUMBER -> {
+                // Only the acceptance was rejected: load the version again and ask for a new tick.
+                vm.termsVersion = null
+                vm.accepted = false
+                backToNumber()
+            }
+        }
+        is ActivationResult.TermsOutdated -> {
+            vm.termsVersion = result.version.ifEmpty { null }
+            vm.accepted = false
+            backToNumber()
+        }
+        ActivationResult.UpdateRequired -> showUpdateRequired()
+        else -> return false
+    }
+    return true
+}
+
+/** 426 from prov: this version can't activate any more. */
+fun Fragment.showUpdateRequired() {
+    AlertDialog.Builder(requireContext())
+        .setMessage(R.string.tpp_update_required)
+        .setPositiveButton(R.string.tpp_update_open) { _, _ -> openPlayStore() }
+        .setNegativeButton(R.string.tpp_cancel, null)
+        .show()
+}
+
+private fun Fragment.openPlayStore() {
+    val pkg = requireContext().packageName
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$pkg".toUri()))
+    } catch (e: ActivityNotFoundException) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$pkg".toUri()))
+        } catch (e: ActivityNotFoundException) {
+            Log.e("[TPP Signup] No app can open Google Play: $e")
+        }
+    }
 }

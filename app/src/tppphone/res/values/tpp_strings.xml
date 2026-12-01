@@ -23,8 +23,13 @@
     <string name="tpp_voice_channel_name">Mensajes de voz</string>
     <string name="tpp_voice_delete_dialog">¿Borrar este mensaje de voz?</string>
     <string name="tpp_voice_delete_confirm">Borrar</string>
+    <string name="tpp_delete_all">Borrar todo</string>
+    <string name="tpp_voice_delete_all_dialog">¿Borrar todos los mensajes de voz? No se pueden recuperar.</string>
+    <string name="tpp_calls_delete_all_dialog">¿Borrar el historial de llamadas recibidas?</string>
+    <string name="tpp_holder_update_note">Tu línea sigue funcionando igual.</string>
     <string name="tpp_contacts_link">Mostrar los nombres de mis contactos</string>
     <string name="tpp_voice_offline">Sin conexión</string>
+    <string name="tpp_voice_delete_all_failed">No pudimos borrar los mensajes. Probá de nuevo.</string>
     <string name="tpp_voice_play">Escuchar</string>
     <string name="tpp_voice_pause">Pausar</string>
     <string name="tpp_calls_title">Llamadas recibidas</string>
@@ -172,4 +177,36 @@
     <string name="tpp_delete_done">Tu cuenta de TPP Phone se eliminó.</string>
     <string name="tpp_delete_failed">No pudimos eliminar la cuenta. Probá más tarde.</string>
     <string name="tpp_delete_in_progress">Eliminando tu cuenta…</string>
+    <!-- "Tus datos" and the terms checkbox on the number screen. -->
+    <string name="tpp_holder_header">Tus datos</string>
+    <string name="tpp_holder_title">Tus datos</string>
+    <string name="tpp_holder_body">Los pedimos para el contrato del servicio. Los guardamos protegidos y no los compartimos.</string>
+    <string name="tpp_holder_nombre">Nombre</string>
+    <string name="tpp_holder_apellido">Apellido</string>
+    <string name="tpp_holder_doc">Documento</string>
+    <string name="tpp_holder_doc_dni">DNI</string>
+    <string name="tpp_holder_doc_other">Otro documento</string>
+    <string name="tpp_holder_doc_numero">Número de documento</string>
+    <string name="tpp_holder_doc_pais">País del documento</string>
+    <string name="tpp_holder_calle">Calle y número</string>
+    <string name="tpp_holder_piso">Piso / depto. (opcional)</string>
+    <string name="tpp_holder_localidad">Localidad</string>
+    <string name="tpp_holder_provincia">Provincia</string>
+    <string name="tpp_holder_pais">País</string>
+    <string name="tpp_holder_cp">Código postal (opcional)</string>
+    <string name="tpp_holder_continue">Continuar</string>
+    <string name="tpp_holder_field_error">Revisá este dato</string>
+    <string name="tpp_number_accept">Leí y acepto los <a href="terminos">Términos y condiciones</a> y la <a href="privacidad">Política de privacidad</a>.</string>
+    <string name="tpp_number_terms_failed">No pudimos cargar los términos. Revisá tu conexión.</string>
+    <string name="tpp_number_terms_retry">Reintentar</string>
+    <!-- Active lines without holder data or with old terms. -->
+    <string name="tpp_update_save">Guardar</string>
+    <string name="tpp_update_later">Más tarde</string>
+    <string name="tpp_update_saved">Listo, gracias.</string>
+    <string name="tpp_terms_update_header">Términos</string>
+    <string name="tpp_terms_update_title">Actualizamos los términos</string>
+    <string name="tpp_terms_update_body">Hay una versión nueva de los Términos y condiciones y de la Política de privacidad. Tu línea sigue funcionando igual. Leelos y marcá la casilla para aceptarlos.</string>
+    <string name="tpp_terms_update_accept">Aceptar</string>
+    <string name="tpp_update_required">Hay una versión nueva de TPP Phone. Actualizala desde Google Play para continuar.</string>
+    <string name="tpp_update_open">Ir a Google Play</string>
 </resources>

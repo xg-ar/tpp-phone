@@ -21,6 +21,6 @@
 #-renamesourcefileattribute SourceFile
 # XG: TPP Phone uses WorkManager (daily re-register). Room creates WorkManager's database by
 # reflection (WorkDatabase_Impl.<init>) and WorkManager creates workers by class name; R8 removed the
-# constructor and the release build crashed at startup (2026-11-05). Linphone upstream has no WorkManager.
+# constructor and the release build crashed at startup. Linphone upstream has no WorkManager.
 -keep class * extends androidx.room.RoomDatabase { <init>(...); }
 -keep class * extends androidx.work.ListenableWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }

@@ -1,5 +1,6 @@
 package ar.com.tpp.phone.prov
 
+import ar.com.tpp.phone.logic.HolderForm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -106,5 +107,108 @@ class ProvResultsTest {
         assertEquals(DeleteResult.FAILED, parseDeleteAccount(503))
         assertEquals(DeleteResult.FAILED, parseDeleteAccount(500))
         assertEquals(DeleteResult.FAILED, parseDeleteAccount(-1))
+    }
+
+    @Test
+    fun invalidData422ParsesFields() {
+        val body = """{"error":"datos_invalidos","campos":["docNumero","cp"]}"""
+        assertEquals(ActivationResult.InvalidData(listOf("docNumero", "cp")), parseActivation(422, body))
+        assertEquals(ActivationResult.InvalidData(listOf("docNumero", "cp")), parseClaim(422, body))
+    }
+
+    @Test
+    fun wrongCode422StillWrongCode() {
+        assertEquals(
+            ActivationResult.WrongCode(2),
+            parseActivation(422, """{"error":"codigo_incorrecto","intentos_restantes":2}""")
+        )
+    }
+
+    @Test
+    fun termsOutdated409() {
+        val body = """{"error":"terminos_desactualizados","version":"2026-12-01"}"""
+        assertEquals(ActivationResult.TermsOutdated("2026-12-01"), parseActivation(409, body))
+        assertEquals(ActivationResult.TermsOutdated("2026-12-01"), parseClaim(409, body))
+    }
+
+    @Test
+    fun updateRequired426() {
+        assertEquals(ActivationResult.UpdateRequired, parseActivation(426, """{"error":"actualizar_app"}"""))
+        assertEquals(ActivationResult.UpdateRequired, parseClaim(426, """{"error":"actualizar_app"}"""))
+    }
+
+    @Test
+    fun lineStatusDefaultsToCompleteWhenFieldsMissing() {
+        assertEquals(LineFlags(true, true), parseLineFlags(200, """{"estado":"activa"}"""))
+        assertEquals(LineFlags(true, true), parseLineFlags(401, null))
+    }
+
+    @Test
+    fun lineStatusReadsHolderFlags() {
+        assertEquals(
+            LineFlags(holderComplete = false, termsAccepted = true),
+            parseLineFlags(200, """{"estado":"activa","titular_completo":false,"terminos_aceptados":true}""")
+        )
+        assertEquals(
+            LineFlags(holderComplete = true, termsAccepted = false),
+            parseLineFlags(200, """{"estado":"activa","titular_completo":true,"terminos_aceptados":false}""")
+        )
+    }
+
+    @Test
+    fun consentJsonHasVersionAndAppVersion() {
+        val c = Consent(HolderForm(nombre = " Ana ", apellido = "Gómez"), "2026-11-26", "1.0.1")
+        val a = c.aceptacionJson()
+        assertEquals("2026-11-26", a.getString("version"))
+        assertEquals("1.0.1", a.getString("app_version"))
+        assertEquals(2, a.length())
+        assertEquals("Ana", c.titularJson().getString("nombre"))
+    }
+
+    @Test
+    fun holderSaveResults() {
+        assertEquals(HolderSaveResult.Ok, parseHolderSave(200, """{"ok":true}"""))
+        assertEquals(
+            HolderSaveResult.TermsOutdated("v2"),
+            parseHolderSave(409, """{"error":"terminos_desactualizados","version":"v2"}""")
+        )
+        assertEquals(
+            HolderSaveResult.InvalidData(listOf("cp")),
+            parseHolderSave(422, """{"error":"datos_invalidos","campos":["cp"]}""")
+        )
+        assertEquals(HolderSaveResult.Failed, parseHolderSave(401, null))
+        assertEquals(HolderSaveResult.Failed, parseHolderSave(-1, null))
+        assertEquals(HolderSaveResult.Failed, parseHolderSave(200, "x"))
+    }
+
+    @Test
+    fun lineStateActiveWithFlags() = assertEquals(
+        LineState(LineStatus.ACTIVE, LineFlags(holderComplete = false, termsAccepted = true)),
+        parseLineState(200, """{"estado":"activa","titular_completo":false,"terminos_aceptados":true}""")
+    )
+
+    @Test
+    fun lineStateActiveWithoutFlags() = assertEquals(
+        LineState(LineStatus.ACTIVE, LineFlags(true, true)),
+        parseLineState(200, """{"estado":"activa"}""")
+    )
+
+    @Test
+    fun lineStateReplacedAndUnauthorized() {
+        assertEquals(LineStatus.REPLACED, parseLineState(200, """{"estado":"reemplazada"}""").status)
+        assertEquals(LineState(LineStatus.UNAUTHORIZED, LineFlags(true, true)), parseLineState(401, null))
+    }
+
+    @Test
+    fun updateRequired426WithoutJsonBody() {
+        assertEquals(ActivationResult.UpdateRequired, parseActivation(426, null))
+        assertEquals(ActivationResult.UpdateRequired, parseActivation(426, "<html>"))
+        assertEquals(ActivationResult.UpdateRequired, parseClaim(426, ""))
+    }
+
+    @Test
+    fun deleteAllOnlyTrueOn200() {
+        assertEquals(true, parseDeleteAll(200))
+        listOf(401, 404, -1, 500).forEach { assertEquals(false, parseDeleteAll(it)) }
     }
 }

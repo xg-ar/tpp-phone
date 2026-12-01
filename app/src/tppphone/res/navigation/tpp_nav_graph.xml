@@ -13,7 +13,44 @@
             app:destination="@id/testAccountFragment" />
         <action
             android:id="@+id/action_firstRun_to_number"
+            app:destination="@id/holderFragment" />
+    </fragment>
+
+    <!-- "Tus datos": first signup step, before the number. -->
+    <fragment
+        android:id="@+id/holderFragment"
+        android:name="ar.com.tpp.phone.ui.signup.HolderFragment">
+        <argument
+            android:name="prefillE164"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <!-- Update mode: an active line completing its data from home. -->
+        <argument
+            android:name="update"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_holder_to_number"
             app:destination="@id/numberFragment" />
+        <action
+            android:id="@+id/action_holder_to_terms"
+            app:destination="@id/termsFragment" />
+        <action
+            android:id="@+id/action_holder_to_privacy"
+            app:destination="@id/privacyFragment" />
+    </fragment>
+
+    <!-- "Actualizamos los términos": only the accepted terms are old. -->
+    <fragment
+        android:id="@+id/termsUpdateFragment"
+        android:name="ar.com.tpp.phone.ui.signup.TermsUpdateFragment">
+        <action
+            android:id="@+id/action_termsUpdate_to_terms"
+            app:destination="@id/termsFragment" />
+        <action
+            android:id="@+id/action_termsUpdate_to_privacy"
+            app:destination="@id/privacyFragment" />
     </fragment>
 
     <fragment
@@ -30,6 +67,12 @@
         <action
             android:id="@+id/action_number_to_helpWait"
             app:destination="@id/helpWaitFragment" />
+        <action
+            android:id="@+id/action_number_to_terms"
+            app:destination="@id/termsFragment" />
+        <action
+            android:id="@+id/action_number_to_privacy"
+            app:destination="@id/privacyFragment" />
     </fragment>
 
     <fragment
@@ -77,6 +120,12 @@
         <action
             android:id="@+id/action_home_to_lineMoved"
             app:destination="@id/lineMovedFragment" />
+        <action
+            android:id="@+id/action_home_to_holderUpdate"
+            app:destination="@id/holderFragment" />
+        <action
+            android:id="@+id/action_home_to_termsUpdate"
+            app:destination="@id/termsUpdateFragment" />
     </fragment>
 
     <fragment
@@ -86,8 +135,8 @@
             android:name="prefillE164"
             app:argType="string" />
         <action
-            android:id="@+id/action_lineMoved_to_number"
-            app:destination="@id/numberFragment" />
+            android:id="@+id/action_lineMoved_to_holder"
+            app:destination="@id/holderFragment" />
     </fragment>
 
     <fragment

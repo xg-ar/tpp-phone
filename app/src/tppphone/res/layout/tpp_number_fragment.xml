@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Signup step 1: the relative's mobile number. "Enviar código" sits right under
-     the field so the keyboard doesn't hide it. -->
+     the field so the keyboard doesn't hide it. The terms checkbox goes between. -->
 <layout xmlns:android="http://schemas.android.com/apk/res/android">
 
     <LinearLayout
@@ -77,6 +77,14 @@
                         android:paddingEnd="14dp"
                         android:textSize="18sp" />
                 </LinearLayout>
+
+                <!-- The terms box (shared with the update screens). -->
+                <include
+                    android:id="@+id/termsBox"
+                    layout="@layout/tpp_terms_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" />
 
                 <TextView
                     android:id="@+id/send"

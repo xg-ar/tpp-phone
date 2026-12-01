@@ -31,13 +31,13 @@ class TppMainActivity : AppCompatActivity() {
     }
 
     // Linphone asks for these in its welcome screens, which TPP skips. Without them an
-    // incoming call rings with no answer screen, or is answered with no audio (seen 2026-10-24).
-    // Camera too, although TPP has no video yet: video calls from the units are planned, and the
-    // call screen warns about it otherwise. No contacts: TPP has no contact list.
+    // incoming call rings with no answer screen, or is answered with no audio.
+    // No camera: TPP Phone has no video and does not declare the permission;
+    // the call screen's camera warning is already off for TPP (CallActivity, TPP_UI). No contacts here:
+    // they are optional and asked from the home screen.
     private val requiredPermissions = buildList {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
         add(Manifest.permission.RECORD_AUDIO)
-        add(Manifest.permission.CAMERA)
         add(Manifest.permission.MANAGE_OWN_CALLS)
     }
 

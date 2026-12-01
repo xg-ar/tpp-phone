@@ -13,7 +13,11 @@ import ar.com.tpp.phone.account.provCredentials
 import ar.com.tpp.phone.account.provSecret
 import ar.com.tpp.phone.device.ContactNames
 import ar.com.tpp.phone.device.buildReadiness
+import ar.com.tpp.phone.logic.HolderPrompt
+import ar.com.tpp.phone.logic.DeleteAllNotice
+import ar.com.tpp.phone.logic.afterDeleteAll
 import ar.com.tpp.phone.logic.ReceivedCallRow
+import ar.com.tpp.phone.logic.holderPrompt
 import ar.com.tpp.phone.logic.UnauthorizedAction
 import ar.com.tpp.phone.logic.onUnauthorized
 import ar.com.tpp.phone.logic.Status
@@ -22,6 +26,8 @@ import ar.com.tpp.phone.logic.problemCount
 import ar.com.tpp.phone.logic.receivedCallRow
 import ar.com.tpp.phone.logic.status
 import ar.com.tpp.phone.logic.voiceMessageRow
+import ar.com.tpp.phone.prov.LineState
+import ar.com.tpp.phone.prov.LineStatus
 import ar.com.tpp.phone.prov.MessagesResult
 import ar.com.tpp.phone.prov.ProvClient
 import ar.com.tpp.phone.prov.VOICE_AUDIO_DIR
@@ -30,6 +36,7 @@ import ar.com.tpp.phone.prov.VoiceMessage
 import ar.com.tpp.phone.prov.freshCachedMessages
 import ar.com.tpp.phone.prov.markHeard
 import ar.com.tpp.phone.prov.messagesFromCache
+import ar.com.tpp.phone.prov.deleteVoiceAudio
 import ar.com.tpp.phone.prov.messagesToCache
 import ar.com.tpp.phone.prov.sendPushToken
 import ar.com.tpp.phone.prov.staleAudioFiles
@@ -72,6 +79,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         private const val CONTACTS_PREFS = "tpp_contacts"
         private const val KEY_CONTACTS_ASKED = "tpp_contacts_asked"
         private val SAFE_ID = Regex("[A-Za-z0-9-]+")
+
+        /**
+         * Once per app open (process): prov answered and nothing was needed, or the screen was shown.
+         * Not set when prov did not answer, so the next resume asks again. Main thread only.
+         */
+        private var holderPromptHandled = false
     }
 
     val status = MutableLiveData<Status>()
@@ -89,8 +102,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Ids whose audio is being downloaded: the bubble shows a spinner instead of ▶. */
     val downloading = MutableLiveData<Set<String>>(emptySet())
 
+    /** One-time event: "Tus datos" or "Actualizamos los términos". */
+    val holderPromptEvent = MutableLiveData<HolderPrompt?>()
+
+    @Volatile private var checkingHolder = false
+
     /** One-time event: "Sin conexión". */
     val offline = MutableLiveData<Boolean>()
+
+    /** "Borrar todo" reached prov but it did not delete: one-shot event for a toast. */
+    val deleteAllFailed = MutableLiveData<Boolean>()
 
     val player = VoicePlayer(application)
 
@@ -235,6 +256,39 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** "Borrar todo" (messages): the list only empties when prov confirmed. */
+    fun deleteAllMessages() {
+        viewModelScope.launch {
+            val credentials = credentials() ?: return@launch
+            val ok = withContext(Dispatchers.IO) { prov.deleteAllMessages(credentials.user, credentials.secret) }
+            val (list, notice) = afterDeleteAll(ok, isOnline(), messages.value.orEmpty())
+            when (notice) {
+                DeleteAllNotice.OFFLINE -> offline.value = true
+                // The list stays; refresh in case prov changed it meanwhile (a 401 is left to the status card).
+                DeleteAllNotice.FAILED -> {
+                    deleteAllFailed.value = true
+                    refreshMessages()
+                }
+                DeleteAllNotice.NONE -> Unit
+            }
+            if (!ok) return@launch
+            player.stop()
+            withContext(Dispatchers.IO) {
+                deleteVoiceAudio(getApplication<Application>().cacheDir)
+                saveCachedMessages(credentials.user, list)
+            }
+            publishMessages(list)
+        }
+    }
+
+    /** "Borrar todo" (received calls): local history only. */
+    fun deleteAllCalls() {
+        coreContext.postOnCoreThread { core ->
+            TppAccount.current(core)?.clearCallLogs() ?: core.clearCallLogs()
+            refresh(core)
+        }
+    }
+
     private fun play(message: VoiceMessage, file: File) {
         if (!player.play(message.id, file)) return
         // prov marks it heard when the audio is downloaded; show it right away.
@@ -326,6 +380,38 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         coreContext.postOnCoreThread { core -> refresh(core) }
     }
 
+    /**
+     * On resume: asks prov, once per app open, whether the line lacks the holder data or accepted old
+     * terms. One GET /v1/linea/estado; whatever it answers, the line, push and messages are not touched.
+     */
+    fun checkHolderPrompt() {
+        if (holderPromptHandled || checkingHolder) return
+        checkingHolder = true
+        viewModelScope.launch {
+            try {
+                val credentials = credentials() ?: return@launch
+                val state = withContext(Dispatchers.IO) { prov.lineState(credentials.user, credentials.secret) }
+                offerHolderPrompt(state)
+            } finally {
+                checkingHolder = false
+            }
+        }
+    }
+
+    /** Main thread. Without an answer from prov nothing is shown and the next resume asks again. */
+    private fun offerHolderPrompt(state: LineState) {
+        if (state.status == LineStatus.UNKNOWN) return
+        when (val prompt = holderPrompt(state, holderPromptHandled)) {
+            HolderPrompt.NONE -> holderPromptHandled = true
+            else -> holderPromptEvent.value = prompt
+        }
+    }
+
+    /** The home screen navigated to the prompt: not again until the app opens anew. */
+    fun holderPromptShown() {
+        holderPromptHandled = true
+    }
+
     /** Asks prov whether the line moved to another phone or the new password is not live yet. */
     @WorkerThread
     private fun checkLine(account: Account) {
@@ -336,7 +422,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         checkingLine = true
         val client = ProvClient(getApplication<Application>().getString(R.string.tpp_prov_url))
         viewModelScope.launch {
-            val status = withContext(Dispatchers.IO) { client.lineStatus(user, password) }
+            // The same answer also says whether the holder data or the terms are missing.
+            val state = withContext(Dispatchers.IO) { client.lineState(user, password) }
+            val status = state.status
+            if (status == LineStatus.ACTIVE) offerHolderPrompt(state)
             val action = onUnauthorized(status, unauthorizedRetries)
             Log.w("$TAG Registration refused, line status [$status], action [$action]")
             when (action) {

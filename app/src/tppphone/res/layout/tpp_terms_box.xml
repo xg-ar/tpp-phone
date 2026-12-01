@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The terms box with its two links and the retry row, shared by the number screen, "Tus datos"
+     in update mode and "Actualizamos los términos". The box and its text are separate, so tapping a
+     link doesn't tick it. Driven by ui/signup/TermsBox.kt. -->
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/accept"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="@color/tpp_brand"
+                android:contentDescription="@string/tpp_number_accept"
+                android:saveEnabled="false" />
+
+            <TextView
+                android:id="@+id/acceptText"
+                style="@style/TppText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:lineSpacingMultiplier="1.2"
+                android:textColorLink="@color/tpp_brand_dark"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/termsFailed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/TppText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/tpp_number_terms_failed"
+                android:textColor="@color/tpp_problem_title"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/termsRetry"
+                style="@style/TppText.Bold"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/tpp_bg_button_outline"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/tpp_number_terms_retry"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</layout>

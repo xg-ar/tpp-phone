@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import ar.com.tpp.phone.logic.displayNumber
 import ar.com.tpp.phone.logic.helpWaitOver
 import ar.com.tpp.phone.prov.ActivationResult
@@ -24,13 +24,13 @@ class HelpWaitFragment : Fragment() {
         private const val RETRY_OFFLINE_MS = 6_000L
 
         // Opening WhatsApp while this screen's enter transition runs lost the prefilled chat
-        // (WhatsApp showed its chat list, 2026-11-01): wait until the screen is settled.
+        // (WhatsApp showed its chat list): wait until the screen is settled.
         private const val OPEN_CHAT_DELAY_MS = 600L
     }
 
     private lateinit var binding: TppHelpWaitFragmentBinding
     private lateinit var key: String
-    private val vm: SignupViewModel by viewModels()
+    private val vm: SignupViewModel by activityViewModels()
     private var stopped = false
 
     private val poll = Runnable { claim() }
@@ -39,6 +39,15 @@ class HelpWaitFragment : Fragment() {
         if (isResumed && !vm.helpChatOpened) {
             vm.helpChatOpened = true
             openHelpChat(key)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The view model is shared by the signup screens: each new key waits (and opens WhatsApp) anew.
+        if (savedInstanceState == null) {
+            vm.helpWaitStartedAtMs = System.currentTimeMillis()
+            vm.helpChatOpened = false
         }
     }
 
@@ -84,12 +93,15 @@ class HelpWaitFragment : Fragment() {
         if (helpWaitOver(vm.helpWaitStartedAtMs, System.currentTimeMillis())) {
             return stop(getString(R.string.tpp_help_wait_expired), again = true)
         }
+        val consent = vm.consent() ?: return backToFixConsent(vm)
         if (!vm.begin()) return
         val installId = vm.installId
-        vm.launch { it.claimHelpKey(key, installId) }
+        vm.launch { it.claimHelpKey(key, installId, consent) }
     }
 
     private fun onResult(result: ActivationResult) {
+        if (result == ActivationResult.UpdateRequired) return updateRequired()
+        if (handleConsentProblem(vm, result)) return
         when (result) {
             ActivationResult.Pending -> later(POLL_MS)
             is ActivationResult.Activated -> {
@@ -107,6 +119,12 @@ class HelpWaitFragment : Fragment() {
             ActivationResult.RateLimited -> stop(getString(R.string.tpp_signup_error_rate_limited), again = false)
             else -> stop(getString(R.string.tpp_signup_error_network), again = false)
         }
+    }
+
+    private fun updateRequired() {
+        stop(getString(R.string.tpp_update_required), again = false)
+        binding.retry.visibility = View.GONE
+        showUpdateRequired()
     }
 
     private fun later(delayMs: Long) {

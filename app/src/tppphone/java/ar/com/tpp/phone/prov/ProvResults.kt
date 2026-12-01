@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package ar.com.tpp.phone.prov
 
+import ar.com.tpp.phone.logic.HolderForm
+import ar.com.tpp.phone.logic.toJson
 import java.time.OffsetDateTime
 import org.json.JSONException
 import org.json.JSONObject
@@ -41,6 +43,41 @@ sealed interface ActivationResult {
 
     /** Help key: the WhatsApp message has not reached the bot yet (202). */
     data object Pending : ActivationResult
+
+    /** 422 datos_invalidos: only the names of the offending fields, never values. */
+    data class InvalidData(val fields: List<String>) : ActivationResult
+
+    /** 409: the legal texts changed; [version] is the current one. */
+    data class TermsOutdated(val version: String) : ActivationResult
+
+    /** 426: this app version is too old for the server. */
+    data object UpdateRequired : ActivationResult
+}
+
+/** Holder data plus the accepted terms version, sent with an activation. */
+data class Consent(val form: HolderForm, val termsVersion: String, val appVersion: String) {
+    // Personal data must never reach a log by accident.
+    override fun toString() = "Consent(termsVersion=$termsVersion, appVersion=$appVersion)"
+}
+
+fun Consent.titularJson(): JSONObject = form.toJson()
+
+fun Consent.aceptacionJson(): JSONObject = acceptanceJson(termsVersion, appVersion)
+
+fun acceptanceJson(termsVersion: String, appVersion: String): JSONObject =
+    JSONObject().put("version", termsVersion).put("app_version", appVersion)
+
+/** Holder/terms flags of an active line (GET /v1/linea/estado). Missing fields mean "complete": old prov asks nothing. */
+data class LineFlags(val holderComplete: Boolean, val termsAccepted: Boolean)
+
+sealed interface HolderSaveResult {
+    data object Ok : HolderSaveResult
+
+    data class TermsOutdated(val version: String) : HolderSaveResult
+
+    data class InvalidData(val fields: List<String>) : HolderSaveResult
+
+    data object Failed : HolderSaveResult
 }
 
 sealed interface HelpKeyResult {
@@ -93,12 +130,18 @@ fun parseStart(http: Int, body: String?): StartResult {
 }
 
 fun parseActivation(http: Int, body: String?): ActivationResult {
+    if (http == 426) return ActivationResult.UpdateRequired
     val o = json(body) ?: return ActivationResult.Failed
     if (http == 200) {
         val fields = listOf("usuario_sip", "contrasena", "dominio", "numero_para_interno").map { o.optString(it) }
         if (fields.any { it.isEmpty() }) return ActivationResult.Failed
         return ActivationResult.Activated(LineConfig(fields[0], fields[1], fields[2], fields[3]))
     }
+    if (http == 426 || o.error() == "actualizar_app") return ActivationResult.UpdateRequired
+    if (o.error() == "terminos_desactualizados") {
+        return ActivationResult.TermsOutdated(o.optString("version"))
+    }
+    if (o.error() == "datos_invalidos") return ActivationResult.InvalidData(fieldNames(o))
     return when (o.error()) {
         "codigo_incorrecto" -> ActivationResult.WrongCode(o.optInt("intentos_restantes", 0))
         "codigo_vencido" -> ActivationResult.Expired
@@ -108,6 +151,37 @@ fun parseActivation(http: Int, body: String?): ActivationResult {
         else -> ActivationResult.Failed
     }
 }
+
+private fun fieldNames(o: JSONObject): List<String> {
+    val arr = o.optJSONArray("campos") ?: return emptyList()
+    return List(arr.length()) { arr.optString(it) }
+}
+
+fun parseLineFlags(http: Int, body: String?): LineFlags {
+    val o = if (http == 200) json(body) else null
+    return LineFlags(o?.optBoolean("titular_completo", true) ?: true, o?.optBoolean("terminos_aceptados", true) ?: true)
+}
+
+/** Both values of one GET /v1/linea/estado answer. */
+data class LineState(val status: LineStatus, val flags: LineFlags)
+
+fun parseLineState(http: Int, body: String?) = LineState(parseLineStatus(http, body), parseLineFlags(http, body))
+
+/** DELETE /v1/mensajes: true only on 200. */
+fun parseDeleteAll(http: Int): Boolean = http == 200
+
+/** Answer of POST /v1/linea/titular and /v1/linea/aceptacion. */
+fun parseHolderSave(http: Int, body: String?): HolderSaveResult {
+    val o = json(body) ?: return HolderSaveResult.Failed
+    return when {
+        http == 200 && o.optBoolean("ok") -> HolderSaveResult.Ok
+        http == 409 && o.error() == "terminos_desactualizados" -> HolderSaveResult.TermsOutdated(o.optString("version"))
+        http == 422 && o.error() == "datos_invalidos" -> HolderSaveResult.InvalidData(fieldNames(o))
+        else -> HolderSaveResult.Failed
+    }
+}
+
+fun parseLegalVersion(body: String?): String? = json(body)?.optString("version")?.ifEmpty { null }
 
 fun parseLineStatus(http: Int, body: String?): LineStatus {
     if (http == 401) return LineStatus.UNAUTHORIZED
@@ -129,7 +203,7 @@ fun parseHelpKey(http: Int, body: String?): HelpKeyResult {
 }
 
 fun parseClaim(http: Int, body: String?): ActivationResult =
-    if (http == 202) ActivationResult.Pending else parseActivation(http, body)
+    if (http == 426) ActivationResult.UpdateRequired else if (http == 202) ActivationResult.Pending else parseActivation(http, body)
 
 fun parseTestCall(http: Int, body: String?): TestCallResult = when (http) {
     202 -> TestCallResult.SCHEDULED

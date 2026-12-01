@@ -10,7 +10,7 @@ import android.view.ViewTreeObserver
 import androidx.core.content.getSystemService
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import ar.com.tpp.phone.logic.displayNumber
 import ar.com.tpp.phone.logic.extractCode
 import ar.com.tpp.phone.logic.offersHelp
@@ -27,7 +27,7 @@ class CodeFragment : Fragment() {
 
     private lateinit var binding: TppCodeFragmentBinding
     private lateinit var e164: String
-    private val vm: SignupViewModel by viewModels()
+    private val vm: SignupViewModel by activityViewModels()
     private var lastPasted: String? = null
 
     private val showFallbacks = Runnable { showFallbacks() }
@@ -35,6 +35,12 @@ class CodeFragment : Fragment() {
     // Android lets an app read the clipboard only while its window has focus.
     private val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
         if (hasFocus) pasteFromClipboard()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The view model is shared by the signup screens: a new code screen starts from its own code.
+        if (savedInstanceState == null) vm.verificationId = requireArguments().getString(ARG_VERIFICATION_ID)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -117,13 +123,18 @@ class CodeFragment : Fragment() {
 
     private fun confirm(code: String) {
         val vid = vm.verificationId ?: return
+        val consent = vm.consent() ?: return backToFixConsent(vm)
         if (!vm.begin()) return
         showMessage(getString(R.string.tpp_code_activating))
         val installId = vm.installId
-        vm.launch { it.confirm(vid, code, installId) }
+        vm.launch { it.confirm(vid, code, installId, consent) }
     }
 
     private fun showProblem(problem: ActivationResult) {
+        if (handleConsentProblem(vm, problem)) {
+            if (problem == ActivationResult.UpdateRequired) showMessage(getString(R.string.tpp_update_required))
+            return
+        }
         when (problem) {
             is ActivationResult.WrongCode -> if (problem.attemptsLeft > 0) {
                 binding.code.text.clear()

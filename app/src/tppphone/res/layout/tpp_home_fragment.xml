@@ -198,14 +198,35 @@
                     android:orientation="vertical"
                     android:visibility="@{viewModel.messageItems == null || viewModel.messageItems.isEmpty() ? View.GONE : View.VISIBLE, default=gone}">
 
-                    <TextView
-                        style="@style/TppText.Bold"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="20dp"
                         android:layout_marginBottom="8dp"
-                        android:text="@string/tpp_voice_title"
-                        android:textSize="16sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/TppText.Bold"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/tpp_voice_title"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:id="@+id/delete_all_voice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:gravity="center_vertical"
+                            android:paddingStart="12dp"
+                            android:text="@string/tpp_delete_all"
+                            android:textColor="@color/tpp_brand"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:visibility="visible" />
+                    </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/voice_messages"
@@ -217,14 +238,35 @@
                 </LinearLayout>
 
                 <!-- Received calls (no call back) -->
-                <TextView
-                    style="@style/TppText.Bold"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="8dp"
-                    android:text="@string/tpp_calls_title"
-                    android:textSize="16sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TppText.Bold"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/tpp_calls_title"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/delete_all_calls"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:text="@string/tpp_delete_all"
+                        android:textColor="@color/tpp_brand"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="@{viewModel.calls == null || viewModel.calls.isEmpty() ? View.GONE : View.VISIBLE, default=gone}" />
+                </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/calls"
