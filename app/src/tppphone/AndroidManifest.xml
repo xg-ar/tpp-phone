@@ -56,6 +56,8 @@
         <!-- XG: CorePushService (dataSync) stays: the Linphone SDK starts it itself when a push arrives.
              The file transfer service (chat) and the keep-alive service (never on) are unused. -->
         <service android:name="org.linphone.core.CoreFileTransferService" tools:node="remove" />
+        <!-- No Android Auto in TPP Phone: calls still ring in the car over Bluetooth like any phone call. -->
+        <meta-data android:name="com.google.android.gms.car.application" tools:node="remove" />
         <!-- XG: voice only, so the in-call service never needs the camera type (see the permissions above). -->
         <service
             android:name="org.linphone.core.CoreInCallService"

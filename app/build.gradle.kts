@@ -177,7 +177,7 @@ android {
             resValue("string", "tpp_whatsapp_help_url", "https://wa.me/5491162406120")
             // Signup API (provisioning server); debug and release share it: there is no test server.
             resValue("string", "tpp_prov_url", "https://prov.xg.net.ar")
-            versionName = "1.0.1"
+            versionName = "1.0.2"
             buildConfigField("Boolean", "TPP_UI", "true")
         }
     }
